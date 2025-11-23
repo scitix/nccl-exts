@@ -7,5 +7,6 @@ add_library(nccl-net SHARED
   "${CMAKE_SOURCE_DIR}/src/ucommd/logger.cc"
   "${CMAKE_SOURCE_DIR}/src/ucommd/stats.cc"
   "${CMAKE_SOURCE_DIR}/src/ucommd/gen_vtopo.cc"
+  "${CMAKE_SOURCE_DIR}/src/ucommd/cluster.cc"
   "${CMAKE_SOURCE_DIR}/src/ucommd/unet_perf.cc")
 target_link_libraries(nccl-net PRIVATE pthread rt ibverbs)

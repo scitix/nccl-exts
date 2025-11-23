@@ -10,6 +10,9 @@
 
 namespace ucommd {
 
+bool isDualRailCluster();
+bool isGpfsRail(char* dev_name, int port_num);
+
 void tryGenVTopo();
 
 enum {

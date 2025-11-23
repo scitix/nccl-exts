@@ -506,6 +506,9 @@ ncclResult_t ncclIbInit(ncclDebugLogger_t logFunction) {
       bool searchExact = userIbEnv && userIbEnv[0] == '=';
       if (searchExact) userIbEnv++;
       int nUserIfs = parseStringList(userIbEnv, userIfs, MAX_IB_DEVS);
+      bool userIfsForce = false;
+      char* userIbForceEnv = getenv("NCCL_IB_HCA_FORCE");
+      if (userIbForceEnv != NULL && userIbForceEnv[0] > '0') userIfsForce = true;
 
       if (ncclSuccess != wrap_ibv_get_device_list(&devices, &nIbDevs)) { ret = ncclInternalError; goto fail; }
       if (nIbDevs == 0) {
@@ -515,6 +518,7 @@ ncclResult_t ncclIbInit(ncclDebugLogger_t logFunction) {
       // Should NCCL merge multi-port devices into one?
       int mergeNics;
       mergeNics = ncclParamIbMergeNics();
+      bool isDualRail = ucommd::isDualRailCluster();
 build_ib_list:
       for (int d=0; d<nIbDevs && ncclNIbDevs<MAX_IB_DEVS; d++) {
         struct ibv_context * context;
@@ -531,9 +535,16 @@ build_ib_list:
           continue;
         }
         for (int port_num = 1; port_num <= devAttr.phys_port_cnt; port_num++) {
-          // check against user specified HCAs/ports
-          if (!(matchIfList(devices[d]->name, port_num, userIfs, nUserIfs, searchExact) ^ searchNot)) {
-            continue;
+          if (isDualRail && !userIfsForce) {
+            if (ucommd::isGpfsRail(devices[d]->name, port_num)) {
+              INFO(NCCL_INIT|NCCL_NET, "UNET/IBV : Skip HCA %s:%d of standalone GPFS rail", devices[d]->name, port_num);
+              continue;
+            }
+          } else {
+            // check against user specified HCAs/ports
+            if (!(matchIfList(devices[d]->name, port_num, userIfs, nUserIfs, searchExact) ^ searchNot)) {
+              continue;
+            }
           }
 
           struct ibv_port_attr portAttr;
